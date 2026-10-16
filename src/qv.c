@@ -436,11 +436,33 @@ on_key_pressed(GtkEventControllerKey *controller _unused_, guint keyval,
 
     case GDK_KEY_plus:  // zoom in by 10%
     case GDK_KEY_KP_Add:
-      app->fit_to_screen = FALSE;
-      app->zoom *= 1.1;
-      gtk_widget_queue_draw(app->da);
-      update_status_bar(app);
-      return TRUE;
+      {
+	if (app->current_pixbuf && app->fit_to_screen)
+	  {
+	    int width = gtk_widget_get_width(app->da);
+	    int height = gtk_widget_get_height(app->da);
+	    if (width > 0 && height > 0)
+	      {
+		int tex_w = gdk_pixbuf_get_width(app->current_pixbuf);
+		int tex_h = gdk_pixbuf_get_height(app->current_pixbuf);
+
+		double w_scale = (double)width / tex_w;
+		double h_scale = (double)height / tex_h;
+		if (app->rotation == 90 || app->rotation == 270)
+		  {
+		    w_scale = (double)width / tex_h;
+		    h_scale = (double)height / tex_w;
+		  }
+		app->zoom = w_scale < h_scale ? w_scale : h_scale;
+	      }
+	  }
+
+	app->fit_to_screen = FALSE;
+	app->zoom *= 1.1;
+	gtk_widget_queue_draw(app->da);
+	update_status_bar(app);
+	return TRUE;
+      }
 
     case GDK_KEY_minus:  // zoom out by 10%
     case GDK_KEY_KP_Subtract:
@@ -465,6 +487,9 @@ on_key_pressed(GtkEventControllerKey *controller _unused_, guint keyval,
 	    h_scale = (double)height / tex_w;
 	  }
 	double min_zoom = w_scale < h_scale ? w_scale : h_scale;
+
+	if (app->fit_to_screen)
+	  app->zoom = min_zoom;
 
 	app->fit_to_screen = FALSE;
 	app->zoom /= 1.1;

@@ -547,7 +547,12 @@ on_key_pressed(GtkEventControllerKey *controller _unused_, guint keyval,
       {
 	_cleanup_(g_freep) char *cmd = g_strdup_printf("gimp \"%s\" &", app->filenames[app->current_idx]);
 	r = system(cmd);
-	// XXX error check missing
+	if (r < 0)
+	  {
+	    _cleanup_(g_freep) char *message =
+	      g_strdup_printf("Error starting gimp: %s", g_strerror(errno));
+	    show_error_dialog(app, message);
+	  }
 	return TRUE;
       }
 

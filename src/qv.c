@@ -1,6 +1,7 @@
 
 #include "config.h"
 
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <gtk/gtk.h>
@@ -200,22 +201,27 @@ on_delete_response(GObject *source_object, GAsyncResult *res, gpointer data)
 
   if (response == 1)
     { // 1 is the destructive "Delete" button
-      if (g_unlink(app->filenames[app->current_idx]) == 0)
+      if (g_unlink(app->filenames[app->current_idx]) != 0)
 	{
-	  g_free(app->filenames[app->current_idx]);
-	  for (int i = app->current_idx; i < app->num_files - 1; i++)
-	    app->filenames[i] = app->filenames[i+1];
-	  app->num_files--;
+	  _cleanup_(g_freep) char *message =
+	    g_strdup_printf("Error deleting image %s: %s", app->filenames[app->current_idx], g_strerror(errno));
+	  show_error_dialog(app, message);
+	  return;
+	}
 
-	  if (app->num_files == 0)
-	    g_application_quit(g_application_get_default());
-	  else
-	    {
-	      if (app->current_idx >= app->num_files)
-		app->current_idx = app->num_files - 1;
-	      load_current_image(app);
-            }
-        }
+      g_free(app->filenames[app->current_idx]);
+      for (int i = app->current_idx; i < app->num_files - 1; i++)
+	app->filenames[i] = app->filenames[i+1];
+      app->num_files--;
+
+      if (app->num_files == 0)
+	g_application_quit(g_application_get_default());
+      else
+	{
+	  if (app->current_idx >= app->num_files)
+	    app->current_idx = app->num_files - 1;
+	  load_current_image(app);
+	}
     }
 }
 

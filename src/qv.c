@@ -2,6 +2,7 @@
 #include "config.h"
 
 #include <errno.h>
+#include <getopt.h>
 #include <stdlib.h>
 #include <string.h>
 #include <gtk/gtk.h>
@@ -683,16 +684,74 @@ on_activate(GtkApplication *gtk_app, gpointer user_data)
   gtk_window_present(GTK_WINDOW(app->window));
 }
 
+static void
+print_help(void)
+{
+  fputs("qv - Quick Viewer\n", stdout);
+  fputs("Usage: qv [options] files ...\n\n", stdout);
+
+  fputs("  -f, --fullscreen  Start in fullscreen mode\n", stdout);
+  fputs("  -i, --statusbar   Display statusbar\n", stdout);
+  fputs("  -v, --version     Print program version\n", stdout);
+  fputs("  -h  --help        Give this help list\n", stdout);
+}
+
+static void
+print_error(void)
+{
+  g_printerr("Try `qv --help' for more information.\n");
+}
+
 int
 main(int argc, char **argv)
 {
-  if (argc < 2)
+  AppState app = {0};
+
+  while (1)
     {
-      g_printerr("Usage: %s <image1> [image2] ...\n", argv[0]);
+      int c;
+      int option_index = 0;
+      static struct option long_options[] = {
+        {"fullscreen", no_argument, NULL, 'f' },
+	{"statusbar",  no_argument, NULL, 'i' },
+	{"help",       no_argument, NULL, 'h' },
+        {"version",    no_argument, NULL, 'v' },
+        {NULL,         0,           NULL, '\0'}
+      };
+
+      c = getopt_long (argc, argv, "fihv",
+                       long_options, &option_index);
+      if (c == (-1))
+        break;
+      switch (c)
+        {
+        case 'f':
+          app.is_fullscreen = 1;
+          break;
+	case 'i':
+          // XXX statusbar = 1;
+          break;
+        case 'v':
+	  printf("qv (%s) %s\n", PACKAGE, VERSION);
+          return 0;
+        case 'h':
+          print_help();
+          return 0;
+        default:
+          print_error();
+          return 1;
+        }
+    }
+
+  argc -= optind;
+  argv += optind;
+
+  if (argc == 0)
+    {
+      g_printerr("Usage: qv [OPTION]... <image1> [image2] ...\n");
       return EINVAL;
     }
 
-  AppState app = {0};
   app.num_files = argc - 1;
   app.filenames = g_malloc_n(app.num_files, sizeof(char*));
   for (int i = 0; i < app.num_files; i++)

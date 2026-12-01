@@ -124,6 +124,15 @@ update_status_bar(AppState *app)
 }
 
 static void
+show_error_dialog(AppState *app, const char *detail)
+{
+  GtkAlertDialog *dialog = gtk_alert_dialog_new("Error");
+  gtk_alert_dialog_set_detail(dialog, detail);
+  gtk_alert_dialog_show(dialog, GTK_WINDOW(app->window));
+  g_object_unref(dialog);
+}
+
+static void
 load_current_image(AppState *app)
 {
   if (app->num_files == 0)
@@ -136,7 +145,9 @@ load_current_image(AppState *app)
 
   if (error)
     {
-      g_printerr("Error loading image %s: %s\n", app->filenames[app->current_idx], error->message);
+      _cleanup_(g_freep) char *message =
+	g_strdup_printf("Error loading image %s: %s", app->filenames[app->current_idx], error->message);
+      show_error_dialog(app, message);
       return; // XXX
     }
 

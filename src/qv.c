@@ -30,6 +30,7 @@ typedef struct {
   gboolean fit_to_screen;
   gboolean awaiting_rotate;
   gboolean is_fullscreen;
+  gboolean show_statusbar;
 } AppState;
 
 static inline void
@@ -88,14 +89,21 @@ on_draw(GtkDrawingArea *area _unused_, cairo_t *cr,
 static void
 update_status_bar(AppState *app)
 {
+  _cleanup_(g_freep) char *title = NULL;
+  const char *file = app->filenames[app->current_idx];
+  const char *basename = g_strrstr(file, "/");
+  basename = basename ? basename + 1 : file;
+
+
+  title = g_strdup_printf("qv - %s (%d/%d)", basename,
+			  app->current_idx + 1, app->num_files);
+  gtk_window_set_title(GTK_WINDOW(app->window), title);
+
   if (!app->current_pixbuf)
     return;
 
   int tex_w = gdk_pixbuf_get_width(app->current_pixbuf);
   int tex_h = gdk_pixbuf_get_height(app->current_pixbuf);
-  const char *file = app->filenames[app->current_idx];
-  const char *basename = g_strrstr(file, "/");
-  basename = basename ? basename + 1 : file;
 
   double display_zoom = app->zoom;
   if (app->fit_to_screen)
@@ -653,7 +661,6 @@ on_activate(GtkApplication *gtk_app, gpointer user_data)
   AppState *app = (AppState *)user_data;
 
   app->window = gtk_application_window_new(gtk_app);
-  gtk_window_set_title(GTK_WINDOW(app->window), "Quick Viewer");
   gtk_window_set_default_size(GTK_WINDOW(app->window), 800, 600);
 
   GtkWidget *overlay = gtk_overlay_new();
@@ -674,6 +681,7 @@ on_activate(GtkApplication *gtk_app, gpointer user_data)
   gtk_widget_set_valign(app->status_label, GTK_ALIGN_END);
   gtk_widget_set_margin_end(app->status_label, 10);
   gtk_widget_set_margin_bottom(app->status_label, 10);
+  gtk_widget_set_visible(app->status_label, app->show_statusbar);
   gtk_overlay_add_overlay(GTK_OVERLAY(overlay), app->status_label);
 
   GtkEventController *key_controller = gtk_event_controller_key_new();
@@ -733,7 +741,7 @@ main(int argc, char **argv)
           app.is_fullscreen = 1;
           break;
 	case 'i':
-          // XXX statusbar = 1;
+          app.show_statusbar = 1;
           break;
         case 'v':
 	  printf("qv (%s) %s\n", PACKAGE, VERSION);

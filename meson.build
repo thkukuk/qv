@@ -50,7 +50,7 @@ add_project_arguments(cc.get_supported_arguments(possible_cc_flags), language : 
 libexif = dependency('libexif', required: true)
 libgtk4 = dependency('gtk4', required: true)
 
-qv_c = ['src/qv.c']
+qv_c = ['src/qv.c', 'src/exif.c']
 executable('qv',
            qv_c,
            dependencies : [libgtk4, libexif],

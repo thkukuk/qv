@@ -681,6 +681,10 @@ on_activate(GtkApplication *gtk_app, gpointer user_data)
   gtk_widget_add_controller(app->window, key_controller);
 
   load_current_image(app);
+
+  if (app->is_fullscreen)
+    gtk_window_fullscreen(GTK_WINDOW(app->window));
+
   gtk_window_present(GTK_WINDOW(app->window));
 }
 

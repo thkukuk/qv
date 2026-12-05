@@ -611,10 +611,10 @@ main(int argc, char **argv)
       return EINVAL;
     }
 
-  app.num_files = argc - 1;
+  app.num_files = argc;
   app.filenames = g_malloc_n(app.num_files, sizeof(char*));
   for (int i = 0; i < app.num_files; i++)
-    app.filenames[i] = g_strdup(argv[i+1]);
+    app.filenames[i] = g_strdup(argv[i]);
 
   GtkApplication *gtk_app = gtk_application_new("de.thkukuk.quickviewer", G_APPLICATION_HANDLES_OPEN);
   g_signal_connect(gtk_app, "activate", G_CALLBACK(on_activate), &app);
